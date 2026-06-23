@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: growth-tree-mysql
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: growth_tree
+      MYSQL_USER: growthtree
+      MYSQL_PASSWORD: growthtree123
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - growth-tree-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: growth-tree-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - growth-tree-network
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: growth-tree-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: root
+      MYSQL_DB: growth_tree
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      FLASK_ENV: production
+      SECRET_KEY: growth-tree-production-secret-key
+      JWT_SECRET_KEY: jwt-production-secret-key
+    depends_on:
+      - mysql
+      - redis
+    networks:
+      - growth-tree-network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: growth-tree-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - growth-tree-network
+
+volumes:
+  mysql_data:
+  redis_data:
+
+networks:
+  growth-tree-network:
+    driver: bridge
